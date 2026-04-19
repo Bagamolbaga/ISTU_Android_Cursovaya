@@ -396,22 +396,57 @@ fun ExtraWeatherInfo(current: com.example.cursovaya.data.model.CurrentWeather, d
                 fontWeight = FontWeight.Bold
             )
             
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                current.precipitation?.let {
-                    WeatherInfo("Осадки", "${it} мм")
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            // Сетка 2x3 или 2x4 для параметров
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    WeatherInfo("Влажность", "${current.relative_humidity_2m.toInt()}%")
+                    current.pressure_msl?.let {
+                        WeatherInfo("Давление", "${(it / 1.333).toInt()}\nмм рт.ст.")
+                    }
+                    current.precipitation?.let {
+                        WeatherInfo("Осадки", "${it} мм")
+                    }
                 }
                 
-                daily?.sunrise?.firstOrNull()?.let { sunrise ->
-                    WeatherInfo("Восход", formatHour(sunrise))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    daily?.sunrise?.firstOrNull()?.let { sunrise ->
+                        WeatherInfo("Восход", formatHour(sunrise))
+                    }
+                    daily?.sunset?.firstOrNull()?.let { sunset ->
+                        WeatherInfo("Закат", formatHour(sunset))
+                    }
+                    daily?.uv_index_max?.firstOrNull()?.let { uv ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(text = "UV индекс", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(text = "${uv.toInt()} (${getUVIndexDescription(uv.toInt())})", 
+                                style = MaterialTheme.typography.bodyMedium, 
+                                fontWeight = FontWeight.Bold,
+                                color = getUVIndexColor(uv.toInt()))
+                        }
+                    }
                 }
-                
-                daily?.sunset?.firstOrNull()?.let { sunset ->
-                    WeatherInfo("Закат", formatHour(sunset))
+
+                current.is_day?.let { isDay ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isDay == 1) "Сейчас день ☀️" else "Сейчас ночь 🌙",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }
