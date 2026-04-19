@@ -7,5 +7,6 @@ data class CitySearchResponse(
     val name: String,
     val latitude: Double,
     val longitude: Double,
-    val country: String
+    val country: String,
+    val region: String? = null
 )

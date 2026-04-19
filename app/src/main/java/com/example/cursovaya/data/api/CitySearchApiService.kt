@@ -1,6 +1,5 @@
 package com.example.cursovaya.data.api
 
-import com.example.cursovaya.data.model.CitySearchResponse
 import kotlinx.serialization.Serializable
 import retrofit2.http.GET
 import retrofit2.http.Query
@@ -25,5 +24,6 @@ data class GeocodingResult(
     val name: String,
     val latitude: Double,
     val longitude: Double,
-    val country: String
+    val country: String,
+    val region: String? = null
 )

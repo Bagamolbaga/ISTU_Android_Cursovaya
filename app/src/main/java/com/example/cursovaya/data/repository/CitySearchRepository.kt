@@ -15,7 +15,8 @@ class CitySearchRepository {
                     name = result.name,
                     latitude = result.latitude,
                     longitude = result.longitude,
-                    country = result.country
+                    country = result.country,
+                    region = result.region
                 )
             } ?: emptyList()
         } catch (e: Exception) {

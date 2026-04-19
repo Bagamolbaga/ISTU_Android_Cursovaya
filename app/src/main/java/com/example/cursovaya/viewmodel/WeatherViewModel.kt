@@ -85,23 +85,39 @@ class WeatherViewModel(
         }
     }
 
+    private var searchJob: kotlinx.coroutines.Job? = null
+
     fun searchCities(query: String) {
-        _searchState.value = _searchState.value.copy(
-            searchQuery = query,
-            isSearching = true
-        )
-        viewModelScope.launch {
+        _searchState.value = _searchState.value.copy(searchQuery = query)
+        
+        searchJob?.cancel()
+        
+        if (query.isBlank()) {
+            _searchState.value = _searchState.value.copy(
+                searchResults = emptyList(),
+                isSearching = false
+            )
+            return
+        }
+
+        _searchState.value = _searchState.value.copy(isSearching = true)
+        
+        searchJob = viewModelScope.launch {
             try {
+                // Задержка, чтобы не спамить API при каждом нажатии клавиши
+                kotlinx.coroutines.delay(500)
                 val results = citySearchRepository.searchCities(query)
                 _searchState.value = _searchState.value.copy(
                     searchResults = results,
                     isSearching = false
                 )
             } catch (e: Exception) {
-                _searchState.value = _searchState.value.copy(
-                    searchResults = emptyList(),
-                    isSearching = false
-                )
+                if (e !is kotlinx.coroutines.CancellationException) {
+                    _searchState.value = _searchState.value.copy(
+                        searchResults = emptyList(),
+                        isSearching = false
+                    )
+                }
             }
         }
     }
