@@ -92,6 +92,13 @@ fun WeatherContent(
             }
         }
 
+        // Дополнительная информация о погоде
+        weather.current?.let { current ->
+            item {
+                ExtraWeatherInfo(current, weather.daily)
+            }
+        }
+
         // Почасовой прогноз
         weather.hourly?.let { hourly ->
             item {
@@ -121,7 +128,12 @@ fun WeatherContent(
                     tempMin = daily.temperature_2m_min[index],
                     tempMax = daily.temperature_2m_max[index],
                     weatherCode = daily.weather_code[index],
-                    precipitation = daily.precipitation_sum[index]
+                    precipitation = daily.precipitation_sum[index],
+                    uvIndex = daily.uv_index_max?.getOrNull(index),
+                    sunrise = daily.sunrise?.getOrNull(index),
+                    sunset = daily.sunset?.getOrNull(index),
+                    precipitationHours = daily.precipitation_hours?.getOrNull(index),
+                    windSpeedMax = daily.wind_speed_10m_max?.getOrNull(index)
                 )
             }
         }
@@ -149,16 +161,71 @@ fun CurrentWeatherCard(current: com.example.cursovaya.data.model.CurrentWeather)
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 8.dp)
             )
+            
+            // Ощущаемая температура
+            current.apparent_temperature?.let { 
+                Text(
+                    text = "Ощущается как ${it.toInt()}°C",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 16.dp),
-                horizontalArrangement = Arrangement.SpaceAround
+                horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 WeatherInfo("Влажность", "${current.relative_humidity_2m.toInt()}%")
                 WeatherInfo("Ветер", "${current.wind_speed_10m.toInt()} км/ч")
+                current.pressure_msl?.let {
+                    WeatherInfo("Давление", "${(it / 1.333).toInt()} мм рт. ст.")
+                }
+            }
+            
+            // UV индекс
+            current.uv_index?.let {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "UV индекс: ${it.toInt()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 8.dp)
+                    )
+                    Text(
+                        text = getUVIndexDescription(it.toInt()),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = getUVIndexColor(it.toInt())
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+fun WeatherInfo(label: String, value: String) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -203,52 +270,151 @@ fun DailyForecastItem(
     tempMin: Double,
     tempMax: Double,
     weatherCode: Int,
-    precipitation: Double
+    precipitation: Double,
+    uvIndex: Double? = null,
+    sunrise: String? = null,
+    sunset: String? = null,
+    precipitationHours: Double? = null,
+    windSpeedMax: Double? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(16.dp)
         ) {
-            Text(
-                text = formatDate(date),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = getWeatherEmoji(weatherCode),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = "${tempMin.toInt()}° / ${tempMax.toInt()}°",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.End
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = formatDate(date),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = getWeatherEmoji(weatherCode),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "${tempMin.toInt()}° / ${tempMax.toInt()}°",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.End
+                )
+            }
+            
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                sunrise?.let {
+                    Text(
+                        text = "☀️ ${formatHour(sunrise)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                sunset?.let {
+                    Text(
+                        text = "🌙 ${formatHour(sunset)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+            
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                precipitationHours?.let {
+                    Text(
+                        text = "🌧️ ${it.toInt()}ч",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                windSpeedMax?.let {
+                    Text(
+                        text = "💨 ${it.toInt()} км/ч",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+            
+            uvIndex?.let {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    Text(
+                        text = "UV: ${it.toInt()} ",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = getUVIndexDescription(it.toInt()),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = getUVIndexColor(it.toInt())
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-fun WeatherInfo(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
+fun ExtraWeatherInfo(current: com.example.cursovaya.data.model.CurrentWeather, daily: com.example.cursovaya.data.model.DailyWeather?) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "Дополнительно",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                current.precipitation?.let {
+                    WeatherInfo("Осадки", "${it} мм")
+                }
+                
+                daily?.sunrise?.firstOrNull()?.let { sunrise ->
+                    WeatherInfo("Восход", formatHour(sunrise))
+                }
+                
+                daily?.sunset?.firstOrNull()?.let { sunset ->
+                    WeatherInfo("Закат", formatHour(sunset))
+                }
+            }
+        }
     }
 }
 
@@ -299,5 +465,26 @@ fun formatDate(dateStr: String): String {
         if (date != null) displayDateFormat.format(date) else dateStr
     } catch (e: Exception) {
         dateStr
+    }
+}
+
+fun getUVIndexDescription(index: Int): String {
+    return when {
+        index in 0..2 -> "Низкий"
+        index in 3..5 -> "Умеренный"
+        index in 6..7 -> "Высокий"
+        index in 8..10 -> "Очень высокий"
+        else -> "Критический"
+    }
+}
+
+@Composable
+fun getUVIndexColor(index: Int): androidx.compose.ui.graphics.Color {
+    return when {
+        index in 0..2 -> androidx.compose.ui.graphics.Color(43, 195, 76) // Green
+        index in 3..5 -> androidx.compose.ui.graphics.Color(255, 196, 37) // Yellow
+        index in 6..7 -> androidx.compose.ui.graphics.Color(255, 119, 37) // Orange
+        index in 8..10 -> androidx.compose.ui.graphics.Color(255, 51, 51) // Red
+        else -> androidx.compose.ui.graphics.Color(156, 39, 176) // Purple
     }
 }
