@@ -43,6 +43,34 @@ class WeatherViewModel(
     private val _selectedCity = MutableStateFlow<CityEntity?>(null)
     val selectedCity: StateFlow<CityEntity?> = _selectedCity.asStateFlow()
 
+    private val _citiesTemperature = MutableStateFlow<Map<String, Double>>(emptyMap())
+    val citiesTemperature: StateFlow<Map<String, Double>> = _citiesTemperature.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            getCities().collect { cities ->
+                loadTemperaturesForCities(cities)
+            }
+        }
+    }
+
+    private fun loadTemperaturesForCities(cities: List<CityEntity>) {
+        viewModelScope.launch {
+            cities.forEach { city ->
+                try {
+                    val weather = weatherRepository.getWeatherForecast(city.latitude, city.longitude)
+                    weather.current?.temperature_2m?.let { temp ->
+                        val currentMap = _citiesTemperature.value.toMutableMap()
+                        currentMap[city.name] = temp
+                        _citiesTemperature.value = currentMap
+                    }
+                } catch (e: Exception) {
+                    // Ignore errors for individual cities
+                }
+            }
+        }
+    }
+
     fun getCities(): Flow<List<CityEntity>> {
         return weatherRepository.getCities()
     }

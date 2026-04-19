@@ -44,6 +44,7 @@ fun WeatherApp(viewModel: WeatherViewModel) {
     val cities by viewModel.getCities().collectAsStateWithLifecycle(initialValue = emptyList())
     val weatherState by viewModel.weatherState.collectAsStateWithLifecycle()
     val searchState by viewModel.searchState.collectAsStateWithLifecycle()
+    val citiesTemperature by viewModel.citiesTemperature.collectAsStateWithLifecycle()
 
     fun navigateToDetail(city: CityEntity) {
         detailCity = city
@@ -92,6 +93,7 @@ fun WeatherApp(viewModel: WeatherViewModel) {
         AppScreen.CITY_LIST -> {
             CityListScreen(
                 cities = cities,
+                cityTemperatures = citiesTemperature,
                 onCitySelected = { city -> navigateToDetail(city) },
                 onAddCityClick = { currentScreen = AppScreen.CITY_SEARCH },
                 onDeleteCity = { city -> viewModel.removeCity(city) }

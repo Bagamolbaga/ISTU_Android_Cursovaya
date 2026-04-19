@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 @Composable
 fun CityListScreen(
     cities: List<CityEntity>,
+    cityTemperatures: Map<String, Double>,
     onCitySelected: (CityEntity) -> Unit,
     onAddCityClick: () -> Unit,
     onDeleteCity: (CityEntity) -> Unit
@@ -103,6 +104,7 @@ fun CityListScreen(
                     items(cities) { city ->
                         CityCard(
                             city = city,
+                            temperature = cityTemperatures[city.name],
                             onClick = { onCitySelected(city) },
                             onDelete = { onDeleteCity(city) }
                         )
@@ -116,6 +118,7 @@ fun CityListScreen(
 @Composable
 fun CityCard(
     city: CityEntity,
+    temperature: Double?,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -166,13 +169,25 @@ fun CityCard(
                 }
             }
             
-            IconButton(
-                onClick = onDelete,
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = Color.White.copy(alpha = 0.4f)
-                )
-            ) {
-                Icon(Icons.Default.Delete, contentDescription = "Удалить")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (temperature != null) {
+                    Text(
+                        text = "${temperature.toInt()}°",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Light,
+                        color = Color.White,
+                        modifier = Modifier.padding(end = 12.dp)
+                    )
+                }
+                
+                IconButton(
+                    onClick = onDelete,
+                    colors = IconButtonDefaults.iconButtonColors(
+                        contentColor = Color.White.copy(alpha = 0.4f)
+                    )
+                ) {
+                    Icon(Icons.Default.Delete, contentDescription = "Удалить")
+                }
             }
         }
     }
